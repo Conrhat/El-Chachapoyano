@@ -207,3 +207,34 @@ dialog::backdrop {
   background: var(--foto) center / cover;
   filter: blur(24px) brightness(0.55);
 }
+
+/* Reseñas de Google (SociableKit): el widget pinta con variables CSS en línea; estas las sustituyen por las del
+   tema para que siga el modo día/noche. Los colores del panel de SociableKit quedan anulados. */
+.sk-ww-google-reviews {
+  --widget-bg-color: transparent !important;
+  --show-widget-border: none !important;           --widget-border-color: transparent !important;
+  --details-bg-color: var(--tarjeta) !important;
+  --item-border-color: var(--borde) !important;    --show-item-border: 1px solid var(--borde) !important;
+  --reviewer-name-color: var(--texto) !important;  --bold-font-color: var(--texto) !important;
+  --details-font-color: var(--texto-suave) !important;
+  --details-secondary-font-color: var(--texto) !important;
+  --widget-tertiary-font-color: var(--texto-suave) !important;
+  --widget-font-color: var(--texto-suave) !important; --sk-float-ink: var(--texto-suave) !important;
+  --details-link-color: var(--enlace) !important;  --details-link-hover-color: var(--texto) !important;
+  --widget-link-color: var(--enlace) !important;   --feed-link-hover-color: var(--texto) !important;
+  --owners-response-bg-color: var(--fondo-alterno) !important;
+  --star-color: var(--acento) !important;          --review-rating-star-color: var(--acento) !important;
+  --badge-bg-color: var(--tarjeta) !important;     --badge-font-color: var(--texto) !important;
+  --button-bg-color: var(--boton) !important;      --button-text-color: var(--boton-texto) !important;
+  --button-hover-bg-color: var(--boton-hover) !important; --button-hover-text-color: var(--boton-texto) !important;
+  --write-a-review-button-background-color: var(--boton) !important;
+  --write-a-review-button-text-color: var(--boton-texto) !important;
+  --arrow-color: var(--texto) !important;          --arrow-hover-color: var(--texto) !important;
+  --arrow-background-color: var(--tarjeta) !important;
+  --tab-bg-color: var(--banda) !important;         --tab-text-color: var(--banda-texto) !important;
+  --pop-up-bg-color: var(--tarjeta) !important;    --pop-up-font-color: var(--texto) !important;
+  --pop-up-link-color: var(--enlace) !important;
+  --pop-up-button-bg-color: var(--fondo-alterno) !important; --pop-up-button-text-color: var(--texto) !important;
+  --pop-up-button-bg-hover-color: var(--borde) !important;   --pop-up-button-text-hover-color: var(--texto) !important;
+}
+.sk-ww-google-reviews .sk-ww-google-reviews-owners-response-text strong { color: var(--texto) !important; }

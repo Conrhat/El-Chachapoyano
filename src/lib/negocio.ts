@@ -15,10 +15,6 @@ export const negocio = {
   },
 } as const;
 
-type Calificacion = { valor: number; cantidad: number } | null;
-// ponytail: sin números reales todavía (§7); con null la tarjeta muestra solo el enlace.
-export const calificaciones: { google: Calificacion; tripadvisor: Calificacion } = { google: null, tripadvisor: null };
-
 export const waLink = (texto: string) =>
   `https://wa.me/${negocio.whatsapp}?text=${encodeURIComponent(texto)}`;
 
