@@ -1,11 +1,11 @@
 ---
-import { Image, Picture } from "astro:assets";
+import { getImage, Image, Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import BotonTema from "../components/BotonTema.astro";
 import Carta from "../components/Carta.tsx";
+import Destacados from "../components/Destacados.tsx";
 import Reserva from "../components/Reserva.tsx";
 import BarraInferior from "../components/BarraInferior.tsx";
-import { etiquetasDe, opciones } from "../lib/carta.ts";
 import { cargarCarta, cargarPromo, esUrl } from "../lib/hoja.ts";
 import { btn, btn2, etiquetas } from "../lib/clases.ts";
 import { soles } from "../lib/carrito.ts";
@@ -22,7 +22,12 @@ import salon from "../assets/fotos/salon.jpg";
 const [carta, promo] = await Promise.all([cargarCarta(), cargarPromo()]);
 const fotos = import.meta.glob<{ default: ImageMetadata }>("../assets/platos/*.jpg", { eager: true });
 const fotoDe = (n: string) => fotos[`../assets/platos/${n}.jpg`]?.default;
-const destacados = carta.filter((p) => p.destacado && p.disponible && p.foto && (esUrl(p.foto) || fotoDe(p.foto)));
+// Fotos locales ya optimizadas, por nombre: Destacados las usa con datos en vivo de la hoja.
+const fotosLocales = Object.fromEntries(
+  await Promise.all(
+    Object.entries(fotos).map(async ([ruta, m]) => [ruta.match(/([^/]+)\.jpg$/)![1], (await getImage({ src: m.default, width: 520, format: "webp" })).src]),
+  ),
+);
 
 const icono = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "aria-hidden": "true" };
 const eyebrow = "text-[13px] font-semibold uppercase tracking-[0.18em]";
@@ -129,42 +134,7 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
       </div>
     </section>
 
-    {destacados.length > 0 && (
-      <section aria-labelledby="estrella-t">
-        <div class:list={[contenedor, "pt-8 pb-12"]}>
-          <div class="mb-[18px] flex flex-wrap items-end justify-between gap-4">
-            <h2 data-anim="up" id="estrella-t" class="text-3xl">Los que más piden</h2>
-            <p class="text-sm text-texto-suave">Desliza para ver más <span class="inline-block" data-anim="nudge">→</span></p>
-          </div>
-          <ul data-stagger="right" class="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3">
-            {destacados.map((p) => {
-              const o = opciones(p)[0];
-              return (
-                <li data-plato={p.plato} class="flex w-[260px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-sm dark:shadow-none">
-                  <div data-foto-caja class="relative h-[300px] w-full overflow-hidden">
-                  {esUrl(p.foto) ? (
-                    <img data-foto src={p.foto} alt={p.plato} loading="lazy" class="relative block size-full object-cover" />
-                  ) : (
-                    <Image data-foto src={fotoDe(p.foto!)!} widths={[260, 520]} sizes="260px" alt={p.plato} class="relative block size-full object-cover" />
-                  )}
-                  </div>
-                  <div class="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4">
-                    <div class="flex min-h-[22px] flex-wrap gap-1.5">
-                      {etiquetasDe(p).map((e) => <span class={e.clase}>{e.texto}</span>)}
-                    </div>
-                    <h3 class="text-[19px] leading-tight">{p.plato}</h3>
-                    <div class="mt-auto flex items-center justify-between gap-2">
-                      <span class="text-[17px] font-semibold tabular-nums" data-precio>{p.precioEntero ? `desde ${soles(p.precio)}` : soles(p.precio)}</span>
-                      <button type="button" class={btn2} data-agregar={JSON.stringify(o)}>Agregar</button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-    )}
+    <Destacados client:idle carta={carta} fotos={fotosLocales} />
 
     <section id="carta" aria-labelledby="carta-t" class="bg-fondo-alterno">
       <div class:list={[contenedor, "py-14"]}>
@@ -293,8 +263,8 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
   import { agregar, carrito, soles } from "../lib/carrito.ts";
   import { estado, horaLima } from "../lib/negocio.ts";
   import { iniciarEntradas, onda, pop } from "../lib/animar.ts";
-  import { opciones } from "../lib/carta.ts";
-  import { cartaViva, esUrl, promoViva } from "../lib/hoja.ts";
+  import { esUrl, promoViva } from "../lib/hoja.ts";
+  import { encuadrar } from "../lib/foto.ts";
 
   // "Abierto ahora" y el día de hoy en la tabla de horarios (hora de Tarapoto).
   const [titulo, detalle] = estado().split(" · ");
@@ -338,17 +308,6 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
     s.querySelector<HTMLElement>("[data-agregar]")!.dataset.agregar = JSON.stringify({ id: "promo", nombre: p.titulo, precio: p.precio });
     ponerFoto(s, p.foto, p.titulo);
   });
-  cartaViva().then((carta) => {
-    if (!carta) return;
-    for (const li of document.querySelectorAll<HTMLElement>("[data-plato]")) {
-      const p = carta.find((x) => x.plato === li.dataset.plato);
-      li.hidden = !p?.disponible; // ponytail: platos nuevos o fotos nuevas en destacados necesitan compilar
-      if (!p?.disponible) continue;
-      li.querySelector("[data-precio]")!.textContent = p.precioEntero ? `desde ${soles(p.precio)}` : soles(p.precio);
-      li.querySelector<HTMLElement>("[data-agregar]")!.dataset.agregar = JSON.stringify(opciones(p)[0]);
-      ponerFoto(li, p.foto, p.plato);
-    }
-  });
 
   // Solo cambia fotos por URL (Drive): las locales pasan por el optimizador y necesitan compilar.
   function ponerFoto(caja: Element, url: string | undefined, alt: string) {
@@ -360,18 +319,6 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
     img.alt = alt;
   }
 
-  // Encuadre adaptativo: si llenar el recuadro recortaría más del 15 % de la foto (p. ej. una vertical
-  // en un recuadro horizontal), se muestra entera con la misma foto desenfocada de fondo. El recuadro no cambia de tamaño.
-  function encuadrar(img: HTMLImageElement) {
-    const caja = img.parentElement!;
-    if (!img.naturalWidth || !caja.clientHeight) return;
-    const foto = img.naturalWidth / img.naturalHeight, hueco = caja.clientWidth / caja.clientHeight;
-    const entera = Math.min(foto, hueco) / Math.max(foto, hueco) < 0.85;
-    img.classList.toggle("object-contain", entera);
-    img.classList.toggle("object-cover", !entera);
-    caja.toggleAttribute("data-entera", entera);
-    caja.style.setProperty("--foto", entera ? `url("${img.currentSrc || img.src}")` : "");
-  }
   const encuadre = new ResizeObserver((cambios) => cambios.forEach((c) => encuadrar(c.target.firstElementChild as HTMLImageElement)));
   for (const img of document.querySelectorAll<HTMLImageElement>("[data-foto-caja] > img")) {
     img.addEventListener("load", () => encuadrar(img));
