@@ -38,6 +38,15 @@ export const objetos = (filas: string[][]) => {
 
 // "S/ 34,99" → 34.99 · "" → NaN
 export const numero = (s = "") => (s.trim() ? Number(s.replace(/[^\d.,]/g, "").replace(",", ".")) : NaN);
+// Columna Foto: enlace de Google Drive → URL de imagen; otra URL tal cual; si no, nombre de archivo local.
+// ponytail: depende de la URL de miniaturas de Drive (no es API oficial); si deja de ir, usar lh3.googleusercontent.com/d/ID
+export const aFoto = (s: string) => {
+  const drive = s.match(/drive\.google\.com\/.*(?:\/d\/|[?&]id=)([\w-]{20,})/);
+  if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w1600`;
+  return /^https?:\/\//.test(s.trim()) ? s.trim() : slug(s);
+};
+export const esUrl = (f?: string) => !!f?.startsWith("http");
+
 const si = (s = "") => /^(s[ií]|x|true|verdadero|1)$/i.test(s.trim());
 
 export const aPlato = (o: Record<string, string>): Plato => {
@@ -53,7 +62,7 @@ export const aPlato = (o: Record<string, string>): Plato => {
     destacado: si(o.destacado),
     popular: si(o.popular),
     disponible: !o.disponible?.trim() || si(o.disponible), // vacío = disponible
-    ...(o.foto && { foto: slug(o.foto) }),
+    ...(o.foto && { foto: aFoto(o.foto) }),
   };
 };
 
@@ -73,7 +82,7 @@ export const aCarta = (filas: Filas) => {
 };
 
 export const aPromo = ([o]: Filas): Promo | undefined =>
-  o && { titulo: o.titulo ?? "", descripcion: o.descripcion ?? "", precio: numero(o.precio), vigencia: o.vigencia ?? "", ...(o.foto && { foto: slug(o.foto) }) };
+  o && { titulo: o.titulo ?? "", descripcion: o.descripcion ?? "", precio: numero(o.precio), vigencia: o.vigencia ?? "", ...(o.foto && { foto: aFoto(o.foto) }) };
 
 // Al construir: hoja, o el JSON si falla. Es el HTML inicial (SEO y carga sin JS).
 async function alConstruir<T>(nombre: string, convertir: (o: Filas) => T | undefined, respaldo: T) {

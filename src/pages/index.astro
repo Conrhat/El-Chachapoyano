@@ -6,7 +6,7 @@ import Carta from "../components/Carta.tsx";
 import Reserva from "../components/Reserva.tsx";
 import BarraInferior from "../components/BarraInferior.tsx";
 import { etiquetasDe, opciones } from "../lib/carta.ts";
-import { cargarCarta, cargarPromo } from "../lib/hoja.ts";
+import { cargarCarta, cargarPromo, esUrl } from "../lib/hoja.ts";
 import { btn, btn2, enlace, etiquetas } from "../lib/clases.ts";
 import { soles } from "../lib/carrito.ts";
 import { calificaciones, dias, formatoHora, horario, negocio, ordenSemana } from "../lib/negocio.ts";
@@ -22,7 +22,7 @@ import salon from "../assets/fotos/salon.jpg";
 const [carta, promo] = await Promise.all([cargarCarta(), cargarPromo()]);
 const fotos = import.meta.glob<{ default: ImageMetadata }>("../assets/platos/*.jpg", { eager: true });
 const fotoDe = (n: string) => fotos[`../assets/platos/${n}.jpg`]?.default;
-const destacados = carta.filter((p) => p.destacado && p.disponible && p.foto && fotoDe(p.foto));
+const destacados = carta.filter((p) => p.destacado && p.disponible && p.foto && (esUrl(p.foto) || fotoDe(p.foto)));
 
 const icono = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "aria-hidden": "true" };
 const eyebrow = "text-[13px] font-semibold uppercase tracking-[0.18em]";
@@ -94,13 +94,18 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
     <section aria-labelledby="promo-t" data-promo hidden={!(promo.precio > 0)}>
       <div class:list={[contenedor, "pt-14 pb-6"]}>
         <div data-anim="up" class="flex flex-wrap overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-md dark:shadow-none">
-          <Image
-            src={(promo.foto && fotoDe(promo.foto)) || fotoPromo}
-            widths={[400, 640, 960]}
-            sizes="(min-width: 768px) 50vw, 100vw"
-            alt={promo.foto && fotoDe(promo.foto) ? promo.titulo : "Trucha al horno con queso cajamarquino sobre manta andina"}
-            class="block h-[300px] w-full min-w-0 flex-[1_1_320px] object-cover"
-          />
+          {esUrl(promo.foto) ? (
+            <img data-foto src={promo.foto} alt={promo.titulo} loading="lazy" class="block h-[300px] w-full min-w-0 flex-[1_1_320px] object-cover" />
+          ) : (
+            <Image
+              data-foto
+              src={(promo.foto && fotoDe(promo.foto)) || fotoPromo}
+              widths={[400, 640, 960]}
+              sizes="(min-width: 768px) 50vw, 100vw"
+              alt={promo.foto && fotoDe(promo.foto) ? promo.titulo : "Trucha al horno con queso cajamarquino sobre manta andina"}
+              class="block h-[300px] w-full min-w-0 flex-[1_1_320px] object-cover"
+            />
+          )}
           <div class="flex min-w-0 flex-[1_1_340px] flex-col justify-center gap-3 p-7">
             <div class="flex items-center gap-2.5 text-acento">
               <span class="h-px w-8 origin-right bg-acento" data-anim="line" aria-hidden="true"></span><span class="inline-block" data-anim="star" aria-hidden="true">✦</span>
@@ -134,7 +139,11 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
               const o = opciones(p)[0];
               return (
                 <li data-plato={p.plato} class="flex w-[260px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-sm dark:shadow-none">
-                  <Image src={fotoDe(p.foto!)!} widths={[260, 520]} sizes="260px" alt={p.plato} class="h-[300px] w-full object-cover" />
+                  {esUrl(p.foto) ? (
+                    <img data-foto src={p.foto} alt={p.plato} loading="lazy" class="h-[300px] w-full object-cover" />
+                  ) : (
+                    <Image data-foto src={fotoDe(p.foto!)!} widths={[260, 520]} sizes="260px" alt={p.plato} class="h-[300px] w-full object-cover" />
+                  )}
                   <div class="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4">
                     <div class="flex min-h-[22px] flex-wrap gap-1.5">
                       {etiquetasDe(p).map((e) => <span class={e.clase}>{e.texto}</span>)}
@@ -295,7 +304,7 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
   import { estado, horaLima } from "../lib/negocio.ts";
   import { iniciarEntradas, onda, pop } from "../lib/animar.ts";
   import { opciones } from "../lib/carta.ts";
-  import { cartaViva, promoViva } from "../lib/hoja.ts";
+  import { cartaViva, esUrl, promoViva } from "../lib/hoja.ts";
 
   // "Abierto ahora" y el día de hoy en la tabla de horarios (hora de Tarapoto).
   const [titulo, detalle] = estado().split(" · ");
@@ -337,6 +346,7 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
     v.hidden = !p.vigencia;
     v.textContent = `Válida hasta el ${p.vigencia}`;
     s.querySelector<HTMLElement>("[data-agregar]")!.dataset.agregar = JSON.stringify({ id: "promo", nombre: p.titulo, precio: p.precio });
+    ponerFoto(s, p.foto, p.titulo);
   });
   cartaViva().then((carta) => {
     if (!carta) return;
@@ -346,8 +356,19 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
       if (!p?.disponible) continue;
       li.querySelector("[data-precio]")!.textContent = p.precioEntero ? `desde ${soles(p.precio)}` : soles(p.precio);
       li.querySelector<HTMLElement>("[data-agregar]")!.dataset.agregar = JSON.stringify(opciones(p)[0]);
+      ponerFoto(li, p.foto, p.plato);
     }
   });
+
+  // Solo cambia fotos por URL (Drive): las locales pasan por el optimizador y necesitan compilar.
+  function ponerFoto(caja: Element, url: string | undefined, alt: string) {
+    const img = caja.querySelector<HTMLImageElement>("img[data-foto]");
+    if (!img || !esUrl(url) || img.src === url) return;
+    img.removeAttribute("srcset");
+    img.removeAttribute("sizes");
+    img.src = url!;
+    img.alt = alt;
+  }
 
   iniciarEntradas();
   onda(document.querySelector("[data-onda]"));

@@ -11,7 +11,7 @@ export type Plato = {
   destacado: boolean;
   popular: boolean;
   disponible: boolean;
-  foto?: string; // nombre del archivo en src/assets/platos, sin extensión
+  foto?: string; // nombre del archivo en src/assets/platos (sin extensión) o URL (Drive u otra)
 };
 
 // Filas sin nombre o con precio vacío/inválido se omiten.
