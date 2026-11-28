@@ -84,7 +84,7 @@ La hoja de cálculo es la **única fuente de la carta**. El restaurante edita la
 
 - **Pestaña `Carta`:** Categoría · Plato · Descripción · Precio · Precio entero (solo cuyes: el Precio es el ½) · Origen (Sierra / Selva / Fusión / vacío) · Destacado (sí/no) · Popular (sí/no) · Disponible (sí/no; vacío = sí) · Foto (nombre de un archivo en `src/assets/platos`, sin extensión).
 - **Pestaña `Promo`:** Título · Descripción · Precio · Vigencia.
-- La hoja se comparte como "Cualquier persona con el enlace: Lector" y su ID va en `HOJA_ID` (`src/lib/hoja.ts`). La web la lee **al construir**; el workflow de deploy se ejecuta cada hora, así que los cambios tardan hasta ~1 h en verse.
+- La hoja se comparte como "Cualquier persona con el enlace: Lector" y su ID va en `HOJA_ID` (`src/lib/hoja.ts`). La web la lee **al construir**; un Apps Script en la hoja (`docs/apps-script-deploy.gs`) llama al deploy hook de Cloudflare si hubo ediciones, revisando cada 10 min, así que los cambios tardan hasta ~10 min + el build.
 - Si Google Sheets no responde o la pestaña viene vacía, se usan `src/data/carta.json` / `promo.json`.
 - La sección de promo se oculta si la pestaña `Promo` no tiene precio.
 - Archivo para crear la hoja: `docs/carta-google-sheets.xlsx` (Archivo → Importar en Google Sheets).
