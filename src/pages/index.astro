@@ -94,8 +94,9 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
     <section aria-labelledby="promo-t" data-promo hidden={!(promo.precio > 0)}>
       <div class:list={[contenedor, "pt-14 pb-6"]}>
         <div data-anim="up" class="flex flex-wrap overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-md dark:shadow-none">
+          <div data-foto-caja class="relative h-[300px] w-full min-w-0 flex-[1_1_320px] overflow-hidden">
           {esUrl(promo.foto) ? (
-            <img data-foto src={promo.foto} alt={promo.titulo} loading="lazy" class="block h-[300px] w-full min-w-0 flex-[1_1_320px] object-cover" />
+            <img data-foto src={promo.foto} alt={promo.titulo} loading="lazy" class="relative block size-full object-cover" />
           ) : (
             <Image
               data-foto
@@ -103,9 +104,10 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
               widths={[400, 640, 960]}
               sizes="(min-width: 768px) 50vw, 100vw"
               alt={promo.foto && fotoDe(promo.foto) ? promo.titulo : "Trucha al horno con queso cajamarquino sobre manta andina"}
-              class="block h-[300px] w-full min-w-0 flex-[1_1_320px] object-cover"
+              class="relative block size-full object-cover"
             />
           )}
+          </div>
           <div class="flex min-w-0 flex-[1_1_340px] flex-col justify-center gap-3 p-7">
             <div class="flex items-center gap-2.5 text-acento">
               <span class="h-px w-8 origin-right bg-acento" data-anim="line" aria-hidden="true"></span><span class="inline-block" data-anim="star" aria-hidden="true">✦</span>
@@ -139,11 +141,13 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
               const o = opciones(p)[0];
               return (
                 <li data-plato={p.plato} class="flex w-[260px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-sm dark:shadow-none">
+                  <div data-foto-caja class="relative h-[300px] w-full overflow-hidden">
                   {esUrl(p.foto) ? (
-                    <img data-foto src={p.foto} alt={p.plato} loading="lazy" class="h-[300px] w-full object-cover" />
+                    <img data-foto src={p.foto} alt={p.plato} loading="lazy" class="relative block size-full object-cover" />
                   ) : (
-                    <Image data-foto src={fotoDe(p.foto!)!} widths={[260, 520]} sizes="260px" alt={p.plato} class="h-[300px] w-full object-cover" />
+                    <Image data-foto src={fotoDe(p.foto!)!} widths={[260, 520]} sizes="260px" alt={p.plato} class="relative block size-full object-cover" />
                   )}
+                  </div>
                   <div class="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4">
                     <div class="flex min-h-[22px] flex-wrap gap-1.5">
                       {etiquetasDe(p).map((e) => <span class={e.clase}>{e.texto}</span>)}
@@ -366,8 +370,26 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
     if (!img || !esUrl(url) || img.src === url) return;
     img.removeAttribute("srcset");
     img.removeAttribute("sizes");
-    img.src = url!;
+    img.src = url!; // al cargar, encuadrar() decide recorte o imagen entera
     img.alt = alt;
+  }
+
+  // Encuadre adaptativo: si llenar el recuadro recortaría más del 15 % de la foto (p. ej. una vertical
+  // en un recuadro horizontal), se muestra entera con la misma foto desenfocada de fondo. El recuadro no cambia de tamaño.
+  function encuadrar(img: HTMLImageElement) {
+    const caja = img.parentElement!;
+    if (!img.naturalWidth || !caja.clientHeight) return;
+    const foto = img.naturalWidth / img.naturalHeight, hueco = caja.clientWidth / caja.clientHeight;
+    const entera = Math.min(foto, hueco) / Math.max(foto, hueco) < 0.85;
+    img.classList.toggle("object-contain", entera);
+    img.classList.toggle("object-cover", !entera);
+    caja.toggleAttribute("data-entera", entera);
+    caja.style.setProperty("--foto", entera ? `url("${img.currentSrc || img.src}")` : "");
+  }
+  const encuadre = new ResizeObserver((cambios) => cambios.forEach((c) => encuadrar(c.target.firstElementChild as HTMLImageElement)));
+  for (const img of document.querySelectorAll<HTMLImageElement>("[data-foto-caja] > img")) {
+    img.addEventListener("load", () => encuadrar(img));
+    encuadre.observe(img.parentElement!); // también corre al inicio y si cambia el ancho
   }
 
   iniciarEntradas();

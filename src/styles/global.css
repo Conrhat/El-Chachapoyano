@@ -198,3 +198,12 @@
 dialog::backdrop {
   background: rgb(12 26 18 / 0.55);
 }
+
+/* Foto entera (encuadre adaptativo en index.astro): la misma foto, desenfocada y oscura, rellena el hueco. */
+[data-entera]::before {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  background: var(--foto) center / cover;
+  filter: blur(24px) brightness(0.55);
+}

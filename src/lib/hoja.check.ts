@@ -14,7 +14,7 @@ assert.deepEqual(p, {
 assert.equal(aPlato({ plato: "X", precio: "S/ 10" }).disponible, true); // vacío = disponible
 assert.ok(Number.isNaN(numero("")));
 assert.equal(aFoto("https://drive.google.com/file/d/1AritpcNje67y9uhfn5lbdNicQyLz96YM/view?usp=sharing"),
-  "https://drive.google.com/thumbnail?id=1AritpcNje67y9uhfn5lbdNicQyLz96YM&sz=w1600");
-assert.equal(aFoto("https://drive.google.com/open?id=1AritpcNje67y9uhfn5lbdNicQyLz96YM").includes("id=1Arit"), true);
+  "https://lh3.googleusercontent.com/d/1AritpcNje67y9uhfn5lbdNicQyLz96YM=w1600");
+assert.equal(aFoto("https://drive.google.com/open?id=1AritpcNje67y9uhfn5lbdNicQyLz96YM").includes("/d/1Arit"), true);
 assert.equal(aFoto("Trucha Frita"), "trucha-frita");
 console.log("ok");

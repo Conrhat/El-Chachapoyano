@@ -39,10 +39,11 @@ export const objetos = (filas: string[][]) => {
 // "S/ 34,99" → 34.99 · "" → NaN
 export const numero = (s = "") => (s.trim() ? Number(s.replace(/[^\d.,]/g, "").replace(",", ".")) : NaN);
 // Columna Foto: enlace de Google Drive → URL de imagen; otra URL tal cual; si no, nombre de archivo local.
-// ponytail: depende de la URL de miniaturas de Drive (no es API oficial); si deja de ir, usar lh3.googleusercontent.com/d/ID
+// ponytail: lh3.googleusercontent.com/d/ID no es API oficial de Drive (drive.google.com/thumbnail falla en el navegador);
+// si deja de ir, la salida es subir las fotos a otro sitio (p. ej. Cloudflare R2) y pegar esa URL.
 export const aFoto = (s: string) => {
   const drive = s.match(/drive\.google\.com\/.*(?:\/d\/|[?&]id=)([\w-]{20,})/);
-  if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w1600`;
+  if (drive) return `https://lh3.googleusercontent.com/d/${drive[1]}=w1600`;
   return /^https?:\/\//.test(s.trim()) ? s.trim() : slug(s);
 };
 export const esUrl = (f?: string) => !!f?.startsWith("http");
