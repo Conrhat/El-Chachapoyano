@@ -8,7 +8,7 @@ import { slug, valida, type Plato } from "./carta.ts";
 // La hoja debe estar compartida como "Cualquier persona con el enlace: Lector".
 const HOJA_ID = "1x6l2qg8vDT-YYQol62COx70g1t9rzO0U_5jSeXzLgRM";
 
-export type Promo = { titulo: string; descripcion: string; precio: number; vigencia: string };
+export type Promo = { titulo: string; descripcion: string; precio: number; vigencia: string; foto?: string };
 
 // CSV (RFC 4180): comillas, comas y saltos de línea dentro de celdas.
 export function leerCsv(txt: string): string[][] {
@@ -87,6 +87,6 @@ export const carta = await desdeHoja(
 
 export const promo: Promo = await desdeHoja(
   "Promo",
-  ([o]) => o && { titulo: o.titulo ?? "", descripcion: o.descripcion ?? "", precio: numero(o.precio), vigencia: o.vigencia ?? "" },
+  ([o]) => o && { titulo: o.titulo ?? "", descripcion: o.descripcion ?? "", precio: numero(o.precio), vigencia: o.vigencia ?? "", ...(o.foto && { foto: slug(o.foto) }) },
   promoJson,
 );

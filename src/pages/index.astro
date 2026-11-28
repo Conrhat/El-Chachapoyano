@@ -95,10 +95,10 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
       <div class:list={[contenedor, "pt-14 pb-6"]}>
         <div data-anim="up" class="flex flex-wrap overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-md dark:shadow-none">
           <Image
-            src={fotoPromo}
+            src={(promo.foto && fotoDe(promo.foto)) || fotoPromo}
             widths={[400, 640, 960]}
             sizes="(min-width: 768px) 50vw, 100vw"
-            alt="Trucha al horno con queso cajamarquino sobre manta andina"
+            alt={promo.foto && fotoDe(promo.foto) ? promo.titulo : "Trucha al horno con queso cajamarquino sobre manta andina"}
             class="block h-[300px] w-full min-w-0 flex-[1_1_320px] object-cover"
           />
           <div class="flex min-w-0 flex-[1_1_340px] flex-col justify-center gap-3 p-7">

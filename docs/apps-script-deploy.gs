@@ -2,6 +2,7 @@
 // Instalar: en la hoja → Extensiones → Apps Script → pegar esto → poner HOOK → ejecutar `instalar` una vez.
 // Gratis: Apps Script no cobra y solo hay build si alguien editó la hoja.
 
+// ponytail: la URL real va SOLO en Apps Script; el repo es público y cualquiera podría lanzar builds.
 const HOOK = "PEGA_AQUI_LA_URL_DEL_DEPLOY_HOOK_DE_CLOUDFLARE";
 
 function marcar() {
