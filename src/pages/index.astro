@@ -6,7 +6,7 @@ import Carta from "../components/Carta.tsx";
 import Reserva from "../components/Reserva.tsx";
 import BarraInferior from "../components/BarraInferior.tsx";
 import { etiquetasDe, opciones } from "../lib/carta.ts";
-import { carta, promo } from "../lib/hoja.ts";
+import { cargarCarta, cargarPromo } from "../lib/hoja.ts";
 import { btn, btn2, enlace, etiquetas } from "../lib/clases.ts";
 import { soles } from "../lib/carrito.ts";
 import { calificaciones, dias, formatoHora, horario, negocio, ordenSemana } from "../lib/negocio.ts";
@@ -19,6 +19,7 @@ import selva from "../assets/fotos/selva.jpg";
 import patio from "../assets/fotos/patio.jpg";
 import salon from "../assets/fotos/salon.jpg";
 
+const [carta, promo] = await Promise.all([cargarCarta(), cargarPromo()]);
 const fotos = import.meta.glob<{ default: ImageMetadata }>("../assets/platos/*.jpg", { eager: true });
 const fotoDe = (n: string) => fotos[`../assets/platos/${n}.jpg`]?.default;
 const destacados = carta.filter((p) => p.destacado && p.disponible && p.foto && fotoDe(p.foto));
@@ -90,8 +91,7 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
       <div class="manta h-3 origin-left" data-hero="draw" style="--d:200ms" aria-hidden="true"></div>
     </section>
 
-    {promo.precio > 0 && (
-    <section aria-labelledby="promo-t">
+    <section aria-labelledby="promo-t" data-promo hidden={!(promo.precio > 0)}>
       <div class:list={[contenedor, "pt-14 pb-6"]}>
         <div data-anim="up" class="flex flex-wrap overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-md dark:shadow-none">
           <Image
@@ -106,11 +106,11 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
               <span class="h-px w-8 origin-right bg-acento" data-anim="line" aria-hidden="true"></span><span class="inline-block" data-anim="star" aria-hidden="true">✦</span>
               <span id="promo-t" class:list={[eyebrow, "text-texto"]}>Promoción de la semana</span>
             </div>
-            <h2 class="text-3xl leading-tight">{promo.titulo}</h2>
-            <p class="text-[15px] text-texto-suave">{promo.descripcion}</p>
+            <h2 class="text-3xl leading-tight" data-promo-titulo>{promo.titulo}</h2>
+            <p class="text-[15px] text-texto-suave" data-promo-descripcion>{promo.descripcion}</p>
             <div class="flex flex-wrap items-baseline gap-3">
-              <span class="font-display text-[28px] tabular-nums">{soles(promo.precio)}</span>
-              <span class="text-sm text-texto-suave">Válida hasta el {promo.vigencia}</span>
+              <span class="font-display text-[28px] tabular-nums" data-promo-precio>{soles(promo.precio)}</span>
+              <span class="text-sm text-texto-suave" data-promo-vigencia hidden={!promo.vigencia}>Válida hasta el {promo.vigencia}</span>
             </div>
             <div>
               <button type="button" class={btn2} data-agregar={JSON.stringify({ id: "promo", nombre: promo.titulo, precio: promo.precio })}>
@@ -121,7 +121,6 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
         </div>
       </div>
     </section>
-    )}
 
     {destacados.length > 0 && (
       <section aria-labelledby="estrella-t">
@@ -134,7 +133,7 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
             {destacados.map((p) => {
               const o = opciones(p)[0];
               return (
-                <li class="flex w-[260px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-sm dark:shadow-none">
+                <li data-plato={p.plato} class="flex w-[260px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-borde bg-tarjeta shadow-sm dark:shadow-none">
                   <Image src={fotoDe(p.foto!)!} widths={[260, 520]} sizes="260px" alt={p.plato} class="h-[300px] w-full object-cover" />
                   <div class="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4">
                     <div class="flex min-h-[22px] flex-wrap gap-1.5">
@@ -142,7 +141,7 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
                     </div>
                     <h3 class="text-[19px] leading-tight">{p.plato}</h3>
                     <div class="mt-auto flex items-center justify-between gap-2">
-                      <span class="text-[17px] font-semibold tabular-nums">{p.precioEntero ? `desde ${soles(p.precio)}` : soles(p.precio)}</span>
+                      <span class="text-[17px] font-semibold tabular-nums" data-precio>{p.precioEntero ? `desde ${soles(p.precio)}` : soles(p.precio)}</span>
                       <button type="button" class={btn2} data-agregar={JSON.stringify(o)}>Agregar</button>
                     </div>
                   </div>
@@ -292,9 +291,11 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
 </Base>
 
 <script>
-  import { agregar, carrito } from "../lib/carrito.ts";
+  import { agregar, carrito, soles } from "../lib/carrito.ts";
   import { estado, horaLima } from "../lib/negocio.ts";
   import { iniciarEntradas, onda, pop } from "../lib/animar.ts";
+  import { opciones } from "../lib/carta.ts";
+  import { cartaViva, promoViva } from "../lib/hoja.ts";
 
   // "Abierto ahora" y el día de hoy en la tabla de horarios (hora de Tarapoto).
   const [titulo, detalle] = estado().split(" · ");
@@ -320,6 +321,31 @@ const titulo = "De Chachapoyas a Tarapoto, en un solo plato.";
     for (const b of botones) {
       const n = carrito.get().find((x) => x.id === JSON.parse(b.dataset.agregar!).id)?.cantidad ?? 0;
       b.textContent = n ? `${b.dataset.texto} (${n})` : b.dataset.texto!;
+    }
+  });
+
+  // Datos frescos de la hoja: el HTML trae los de la última compilación.
+  promoViva().then((p) => {
+    if (!p) return;
+    const s = document.querySelector<HTMLElement>("[data-promo]")!;
+    s.hidden = !(p.precio > 0);
+    if (s.hidden) return;
+    s.querySelector("[data-promo-titulo]")!.textContent = p.titulo;
+    s.querySelector("[data-promo-descripcion]")!.textContent = p.descripcion;
+    s.querySelector("[data-promo-precio]")!.textContent = soles(p.precio);
+    const v = s.querySelector<HTMLElement>("[data-promo-vigencia]")!;
+    v.hidden = !p.vigencia;
+    v.textContent = `Válida hasta el ${p.vigencia}`;
+    s.querySelector<HTMLElement>("[data-agregar]")!.dataset.agregar = JSON.stringify({ id: "promo", nombre: p.titulo, precio: p.precio });
+  });
+  cartaViva().then((carta) => {
+    if (!carta) return;
+    for (const li of document.querySelectorAll<HTMLElement>("[data-plato]")) {
+      const p = carta.find((x) => x.plato === li.dataset.plato);
+      li.hidden = !p?.disponible; // ponytail: platos nuevos o fotos nuevas en destacados necesitan compilar
+      if (!p?.disponible) continue;
+      li.querySelector("[data-precio]")!.textContent = p.precioEntero ? `desde ${soles(p.precio)}` : soles(p.precio);
+      li.querySelector<HTMLElement>("[data-agregar]")!.dataset.agregar = JSON.stringify(opciones(p)[0]);
     }
   });
 

@@ -1,5 +1,5 @@
-// Carta y promo desde la hoja de Google Sheets (docs/contexto.md §4). Solo se usa al construir.
-// Si la hoja no responde o viene vacía, se usan src/data/carta.json y promo.json.
+// Carta y promo desde la hoja de Google Sheets (docs/contexto.md §4).
+// Al construir: hoja → HTML (si falla, src/data/carta.json y promo.json). En el navegador se vuelve a leer y se actualiza.
 import cartaJson from "../data/carta.json" with { type: "json" };
 import promoJson from "../data/promo.json" with { type: "json" };
 import { slug, valida, type Plato } from "./carta.ts";
@@ -57,15 +57,26 @@ export const aPlato = (o: Record<string, string>): Plato => {
   };
 };
 
-async function pestana(nombre: string) {
+type Filas = Record<string, string>[];
+
+export async function pestana(nombre: string) {
+  if (!HOJA_ID) throw new Error("sin HOJA_ID");
   const url = `https://docs.google.com/spreadsheets/d/${HOJA_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${nombre}`;
-  const r = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  const r = await fetch(url, { signal: AbortSignal.timeout(10_000), cache: "no-store" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return objetos(leerCsv(await r.text()));
 }
 
-async function desdeHoja<T>(nombre: string, convertir: (o: Record<string, string>[]) => T | undefined, respaldo: T) {
-  if (!HOJA_ID) return respaldo;
+export const aCarta = (filas: Filas) => {
+  const platos = filas.map(aPlato).filter(valida);
+  return platos.length ? platos : undefined;
+};
+
+export const aPromo = ([o]: Filas): Promo | undefined =>
+  o && { titulo: o.titulo ?? "", descripcion: o.descripcion ?? "", precio: numero(o.precio), vigencia: o.vigencia ?? "", ...(o.foto && { foto: slug(o.foto) }) };
+
+// Al construir: hoja, o el JSON si falla. Es el HTML inicial (SEO y carga sin JS).
+async function alConstruir<T>(nombre: string, convertir: (o: Filas) => T | undefined, respaldo: T) {
   try {
     const datos = convertir(await pestana(nombre));
     if (datos) return datos;
@@ -75,18 +86,11 @@ async function desdeHoja<T>(nombre: string, convertir: (o: Record<string, string
   }
   return respaldo;
 }
+let cCarta: Promise<Plato[]>, cPromo: Promise<Promo>;
+export const cargarCarta = () => (cCarta ??= alConstruir("Carta", aCarta, (cartaJson as Plato[]).filter(valida)));
+export const cargarPromo = () => (cPromo ??= alConstruir("Promo", aPromo, promoJson as Promo));
 
-export const carta = await desdeHoja(
-  "Carta",
-  (filas) => {
-    const platos = filas.map(aPlato).filter(valida);
-    return platos.length ? platos : undefined;
-  },
-  (cartaJson as Plato[]).filter(valida),
-);
-
-export const promo: Promo = await desdeHoja(
-  "Promo",
-  ([o]) => o && { titulo: o.titulo ?? "", descripcion: o.descripcion ?? "", precio: numero(o.precio), vigencia: o.vigencia ?? "", ...(o.foto && { foto: slug(o.foto) }) },
-  promoJson,
-);
+// En el navegador: datos frescos de la hoja (una sola petición por pestaña); undefined si falla.
+let vivaCarta: Promise<Plato[] | undefined>, vivaPromo: Promise<Promo | undefined>;
+export const cartaViva = () => (vivaCarta ??= pestana("Carta").then(aCarta).catch(() => undefined));
+export const promoViva = () => (vivaPromo ??= pestana("Promo").then(aPromo).catch(() => undefined));

@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { carta } from "../lib/hoja.ts";
+import { cargarCarta } from "../lib/hoja.ts";
 import { negocio } from "../lib/negocio.ts";
 
 interface Props { title?: string; description?: string }
@@ -9,6 +9,7 @@ const {
   description = "Cocina andina y amazónica en Tarapoto: cuyes, truchas, cecinas, paiches y pollo. Más de 70 platos. Reserva o pide por WhatsApp.",
 } = Astro.props;
 
+const carta = await cargarCarta();
 const precios = carta.map((p) => p.precio);
 // Con base "/El-Chachapoyano" las rutas que empiezan con "/" se rompen: todo pasa por base.
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");

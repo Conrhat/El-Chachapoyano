@@ -3,10 +3,14 @@ import { cambioCategoria, pop } from "../lib/animar.ts";
 import { agregar, carrito, soles } from "../lib/carrito.ts";
 import { etiquetasDe, opciones, subtitulos, type Plato } from "../lib/carta.ts";
 import { btn2 } from "../lib/clases.ts";
+import { cartaViva } from "../lib/hoja.ts";
 
-export default function Carta({ platos }: { platos: Plato[] }) {
+export default function Carta({ platos: inicial }: { platos: Plato[] }) {
+  const [platos, setPlatos] = useState(inicial);
+  useEffect(() => void cartaViva().then((p) => p && setPlatos(p)), []);
   const categorias = [...new Set(platos.map((p) => p.categoria))];
-  const [cat, setCat] = useState(categorias[0]);
+  const [elegida, setCat] = useState(categorias[0]);
+  const cat = categorias.includes(elegida) ? elegida : categorias[0]; // por si la hoja quitó la categoría
   const items = useSyncExternalStore(carrito.subscribe, carrito.get, carrito.get);
   const banda = useRef<HTMLDivElement>(null);
   const listaRef = useRef<HTMLUListElement>(null);
