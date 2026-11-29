@@ -19,7 +19,14 @@ export default function Carta({ platos: inicial, fotos }: { platos: Plato[]; fot
   const primera = useRef(true);
   useEffect(() => {
     if (primera.current) primera.current = false;
-    else cambioCategoria(banda.current, listaRef.current);
+    else {
+      cambioCategoria(banda.current, listaRef.current);
+      // Si cambió de categoría estando abajo en la lista, vuelve al inicio de la nueva.
+      if (banda.current && banda.current.getBoundingClientRect().top < 0) {
+        const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        banda.current.scrollIntoView({ block: "start", behavior: quieto ? "auto" : "smooth" });
+      }
+    }
   }, [cat]);
   const cuenta = (id: string) => items.find((x) => x.id === id)?.cantidad ?? 0;
   const src = (f = "") => (esUrl(f) ? f : fotos[f]);
@@ -32,7 +39,7 @@ export default function Carta({ platos: inicial, fotos }: { platos: Plato[]; fot
 
   return (
     <>
-      <div role="group" aria-label="Categorías" data-stagger="zoom" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1.5 sm:justify-center-safe">
+      <div role="group" aria-label="Categorías" data-stagger="zoom" className="sticky top-0 z-10 -mx-4 mb-5 flex gap-2 overflow-x-auto bg-fondo-alterno px-4 py-2 sm:justify-center-safe">
         {categorias.map((c) => (
           <button
             key={c}
@@ -48,7 +55,7 @@ export default function Carta({ platos: inicial, fotos }: { platos: Plato[]; fot
         ))}
       </div>
 
-      <div ref={banda} data-anim="zoom" className="mb-4 origin-center rounded-sm border border-banda-borde bg-banda p-3.5 text-center">
+      <div ref={banda} data-anim="zoom" className="mb-4 origin-center scroll-mt-20 rounded-sm border border-banda-borde bg-banda p-3.5 text-center">
         <h3 className="text-[26px] tracking-wide text-banda-texto">{cat}</h3>
         {subtitulos[cat] && (
           <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.24em] text-acento">{subtitulos[cat]}</p>
@@ -59,7 +66,7 @@ export default function Carta({ platos: inicial, fotos }: { platos: Plato[]; fot
         {lista.map((p) => (
           <li
             key={p.plato}
-            className="flex flex-col gap-2 rounded-lg border border-borde bg-tarjeta p-4 transition duration-200 ease-salida hover:border-borde-fuerte hover:shadow-md motion-reduce:transition-none dark:hover:bg-tarjeta-hover dark:hover:shadow-none"
+            className="flex flex-col gap-1.5 rounded-lg border border-borde bg-tarjeta p-3 transition md:gap-2 md:p-4 duration-200 ease-salida hover:border-borde-fuerte hover:shadow-md motion-reduce:transition-none dark:hover:bg-tarjeta-hover dark:hover:shadow-none"
           >
             <div className="flex items-baseline justify-between gap-3">
               <h4 className={`font-display text-lg leading-tight ${p.disponible ? "" : "text-texto-suave"}`}>{p.plato}</h4>
@@ -67,9 +74,11 @@ export default function Carta({ platos: inicial, fotos }: { platos: Plato[]; fot
                 {p.precioEntero ? `desde ${soles(p.precio)}` : soles(p.precio)}
               </span>
             </div>
-            <p className="text-sm text-texto-suave">{p.descripcion}</p>
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className="flex flex-wrap gap-1.5">
+            {/* ponytail: en móvil la descripción y etiquetas viven solo en "Ver detalle". */}
+            <p className="hidden text-sm text-texto-suave md:block">{p.descripcion}</p>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 md:pt-0.5">
+              {!p.disponible && <span className="text-sm text-texto-suave md:hidden">Agotado hoy</span>}
+              <div className="hidden flex-wrap gap-1.5 md:flex">
                 {etiquetasDe(p).map((e) => (
                   <span key={e.texto} className={e.clase}>{e.texto}</span>
                 ))}
