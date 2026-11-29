@@ -32,7 +32,7 @@ export default function Carta({ platos: inicial, fotos }: { platos: Plato[]; fot
 
   return (
     <>
-      <div role="group" aria-label="Categorías" data-stagger="zoom" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1.5 sm:justify-center">
+      <div role="group" aria-label="Categorías" data-stagger="zoom" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1.5 sm:justify-center-safe">
         {categorias.map((c) => (
           <button
             key={c}
